@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Delete, Check, X, ArrowRight, CornerDownLeft, ArrowUp } from 'lucide-react';
+import { Delete, Check, X, ArrowRight, ArrowUp, Eye, EyeOff } from 'lucide-react';
 
 interface PosVirtualKeypadProps {
   isOpen: boolean;
@@ -21,6 +21,7 @@ export default function PosVirtualKeypad({
   onNext
 }: PosVirtualKeypadProps) {
   const [isUppercase, setIsUppercase] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
 
   if (!isOpen) return null;
 
@@ -46,42 +47,60 @@ export default function PosVirtualKeypad({
   ];
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[250] bg-slate-950/95 backdrop-blur-md border-t-2 border-cyan-500 shadow-2xl p-2 sm:p-3 animate-slide-up text-white select-none">
-      <div className="max-w-2xl mx-auto flex flex-col gap-2">
-        
-        {/* Top Preview Bar */}
-        <div className="flex items-center justify-between bg-slate-800 px-3 py-1.5 rounded-lg border border-slate-700">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="text-[11px] font-bold text-cyan-400 uppercase tracking-wider shrink-0">
-              {fieldName}:
-            </span>
-            <span className="font-mono text-base font-bold text-white truncate min-h-[24px]">
-              {mode === 'password' ? (
-                value ? '•'.repeat(value.length) : <span className="text-slate-500 italic text-sm">enter password...</span>
-              ) : (
-                value || <span className="text-slate-500 italic text-sm">tap keys below...</span>
-              )}
-            </span>
-          </div>
+    <>
+      {/* Backdrop to close keyboard on tap outside */}
+      <div
+        className="fixed inset-0 z-[240] bg-black/40 backdrop-blur-xs transition-opacity"
+        onClick={onClose}
+        aria-hidden="true"
+      />
 
-          <div className="flex items-center gap-2 shrink-0">
-            <button
-              type="button"
-              onClick={handleClear}
-              className="px-2.5 py-1 text-xs font-bold text-slate-300 bg-slate-700 hover:bg-slate-600 rounded-md transition cursor-pointer"
-            >
-              Clear
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className="p-1 text-slate-400 hover:text-white rounded transition cursor-pointer"
-              title="Close Keypad"
-            >
-              <X className="w-5 h-5" />
-            </button>
+      <div className="fixed inset-x-0 bottom-0 z-[250] bg-slate-950/98 backdrop-blur-md border-t-2 border-cyan-500 shadow-2xl p-2 sm:p-3 animate-slide-up text-white select-none">
+        <div className="max-w-2xl mx-auto flex flex-col gap-2">
+          
+          {/* Top Preview Bar */}
+          <div className="flex items-center justify-between bg-slate-900 px-3 py-1.5 rounded-lg border border-slate-800">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="text-[11px] font-extrabold text-cyan-400 uppercase tracking-wider shrink-0">
+                {fieldName}:
+              </span>
+              <span className="font-mono text-base font-bold text-white truncate min-h-[24px]">
+                {mode === 'password' && !showPassword ? (
+                  value ? '•'.repeat(value.length) : <span className="text-slate-500 italic text-sm">enter password...</span>
+                ) : (
+                  value || <span className="text-slate-500 italic text-sm">tap keys below...</span>
+                )}
+              </span>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0">
+              {mode === 'password' && (
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="px-2 py-1 text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-md transition cursor-pointer flex items-center gap-1"
+                >
+                  {showPassword ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  <span>{showPassword ? 'Hide' : 'Show'}</span>
+                </button>
+              )}
+              <button
+                type="button"
+                onClick={handleClear}
+                className="px-2.5 py-1 text-xs font-bold text-slate-300 bg-slate-800 hover:bg-slate-700 rounded-md transition cursor-pointer"
+              >
+                Clear
+              </button>
+              <button
+                type="button"
+                onClick={onClose}
+                className="p-1 text-slate-400 hover:text-white rounded transition cursor-pointer"
+                title="Close Keypad"
+              >
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
-        </div>
 
         {/* KEYPAD BODY */}
         {mode === 'numeric' ? (
@@ -176,7 +195,32 @@ export default function PosVirtualKeypad({
               </div>
             ))}
 
-            {/* Bottom Controls Row: Shift, Space, Backspace, Done */}
+            {/* Domain shortcuts row */}
+            <div className="flex justify-center gap-1 sm:gap-1.5 mt-1">
+              <button
+                type="button"
+                onClick={() => handleKeyClick('.com')}
+                className="flex-1 max-w-[100px] h-8 sm:h-9 bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-xs rounded-lg border border-slate-700 flex items-center justify-center cursor-pointer font-mono"
+              >
+                .com
+              </button>
+              <button
+                type="button"
+                onClick={() => handleKeyClick('@gmail.com')}
+                className="flex-1 max-w-[140px] h-8 sm:h-9 bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-xs rounded-lg border border-slate-700 flex items-center justify-center cursor-pointer font-mono"
+              >
+                @gmail.com
+              </button>
+              <button
+                type="button"
+                onClick={() => handleKeyClick('@washhub.com')}
+                className="flex-1 max-w-[140px] h-8 sm:h-9 bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-xs rounded-lg border border-slate-700 flex items-center justify-center cursor-pointer font-mono"
+              >
+                @washhub.com
+              </button>
+            </div>
+
+            {/* Bottom Controls Row: Shift, Space, Backspace, Next, Done */}
             <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-1">
               <button
                 type="button"
@@ -187,14 +231,6 @@ export default function PosVirtualKeypad({
               >
                 <ArrowUp className="w-4 h-4" />
                 <span>{isUppercase ? 'CAPS' : 'Shift'}</span>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleKeyClick('.com')}
-                className="px-2.5 h-10 sm:h-11 bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-xs rounded-lg border border-slate-700 flex items-center justify-center cursor-pointer font-mono"
-              >
-                .com
               </button>
 
               <button
@@ -214,6 +250,18 @@ export default function PosVirtualKeypad({
                 <Delete className="w-5 h-5" />
               </button>
 
+              {onNext && (
+                <button
+                  type="button"
+                  onClick={onNext}
+                  className="px-3 sm:px-4 h-10 sm:h-11 bg-slate-700 hover:bg-slate-600 border border-slate-600 text-white rounded-lg font-bold flex items-center justify-center gap-1 cursor-pointer text-xs sm:text-sm"
+                  title="Next Field"
+                >
+                  <span>Next</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+              )}
+
               <button
                 type="button"
                 onClick={onClose}
@@ -227,5 +275,6 @@ export default function PosVirtualKeypad({
         )}
       </div>
     </div>
+    </>
   );
 }

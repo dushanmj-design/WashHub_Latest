@@ -1,42 +1,54 @@
-# Stage 1: Build the application
+# Multi-stage production Dockerfile for WashHub POS
+# Optimized for lightweight production hosting, minimal image size, and fast caching
+
+# ==========================================
+# STAGE 1: Build Frontend & Backend Bundles
+# ==========================================
 FROM node:20-alpine AS builder
 
-# Set working directory
 WORKDIR /app
 
-# Copy package.json and package-lock.json
+# Install dependencies required for building
 COPY package*.json ./
-
-# Install all dependencies required for building
 RUN npm install
 
-# Copy the rest of the application code
+# Copy application source code
 COPY . .
 
-# Build the Vite client and the Express backend
+# Build both Vite frontend and Express server bundle into /dist
 RUN npm run build
 
-# Stage 2: Production image
-FROM node:20-alpine AS production
+# ==========================================
+# STAGE 2: Production Runtime Image
+# ==========================================
+FROM node:20-alpine AS runner
 
-# Set working directory
 WORKDIR /app
 
-# Set environment variables
 ENV NODE_ENV=production
 ENV PORT=3000
+ENV HOST=0.0.0.0
 
-# Copy package files
+# Install curl for docker healthcheck probe
+RUN apk add --no-cache curl
+
+# Copy package manifests and install only production runtime dependencies
 COPY package*.json ./
+RUN npm install --omit=dev --ignore-scripts && npm cache clean --force
 
-# Install only production dependencies
-RUN npm install --omit=dev
-
-# Copy the built assets from the builder stage
+# Copy pre-compiled production assets and server bundle from builder stage
 COPY --from=builder /app/dist ./dist
+COPY --from=builder /app/server.ts ./server.ts
 
-# Expose the port
+# Run container as non-root 'node' user for security
+USER node
+
+# Expose HTTP port
 EXPOSE 3000
 
-# Start the application
-CMD ["npm", "start"]
+# Container health check probe targeting /api/health
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+  CMD curl -f http://localhost:${PORT}/api/health || exit 1
+
+# Launch production server with bundled server.cjs
+CMD ["node", "dist/server.cjs"]

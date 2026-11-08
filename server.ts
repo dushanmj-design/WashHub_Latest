@@ -11,7 +11,8 @@ async function startServer() {
   const app = express();
   app.use(express.json());
 
-  const PORT = 3000;
+  const PORT = process.env.PORT ? parseInt(process.env.PORT, 10) : 3000;
+  const HOST = process.env.HOST || '0.0.0.0';
 
   // Middleware to resolve multi-tenant context from headers
   const getTenantContext = (req: Request) => {
@@ -767,9 +768,25 @@ app.post('/api/orders', async (req: Request, res: Response) => {
     });
   }
 
-  app.listen(PORT, '0.0.0.0', () => {
-    console.log(`[CycleOn Backend] Live at http://0.0.0.0:${PORT}`);
+  const server = app.listen(PORT, HOST, () => {
+    console.log(`[WashHub Backend] Live at http://${HOST}:${PORT} (mode: ${process.env.NODE_ENV || 'development'})`);
   });
+
+  // Graceful shutdown handling for Docker & container orchestrators
+  const handleShutdown = (signal: string) => {
+    console.log(`[WashHub Backend] Received ${signal}. Closing server gracefully...`);
+    server.close(() => {
+      console.log('[WashHub Backend] Server closed successfully.');
+      process.exit(0);
+    });
+    setTimeout(() => {
+      console.error('[WashHub Backend] Forcing shutdown after timeout.');
+      process.exit(1);
+    }, 5000);
+  };
+
+  process.on('SIGTERM', () => handleShutdown('SIGTERM'));
+  process.on('SIGINT', () => handleShutdown('SIGINT'));
 }
 
 startServer().catch((err) => {
