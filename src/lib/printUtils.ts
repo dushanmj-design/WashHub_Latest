@@ -1,11 +1,4 @@
 export function printHtml(htmlContent: string, title: string) {
-  const printWindow = window.open('', '_blank', 'width=450,height=750');
-  
-  if (!printWindow) {
-    alert('Pop-up blocked! Please allow pop-ups for this site to print receipts.');
-    return;
-  }
-
   let bodyContent = htmlContent;
   let styleContent = '';
   
@@ -23,8 +16,7 @@ export function printHtml(htmlContent: string, title: string) {
     .map((el) => el.outerHTML)
     .join('\n');
 
-  printWindow.document.open();
-  printWindow.document.write(`
+  const fullHtml = `
     <!DOCTYPE html>
     <html>
       <head>
@@ -40,7 +32,7 @@ export function printHtml(htmlContent: string, title: string) {
           }
           @page { 
             margin: 0 !important;
-            size: auto !important;
+            size: 80mm auto !important;
           }
           html, body { 
             background: #ffffff !important; 
@@ -199,6 +191,55 @@ export function printHtml(htmlContent: string, title: string) {
         </script>
       </body>
     </html>
-  `);
-  printWindow.document.close();
+  `;
+
+  // 1. Try window.open first
+  let printWindow: Window | null = null;
+  try {
+    printWindow = window.open('', '_blank', 'width=450,height=750');
+  } catch (err) {
+    printWindow = null;
+  }
+
+  if (printWindow && !printWindow.closed) {
+    try {
+      printWindow.document.open();
+      printWindow.document.write(fullHtml);
+      printWindow.document.close();
+      return;
+    } catch (e) {
+      // Fall through to iframe printing if cross-window write fails
+    }
+  }
+
+  // 2. Guaranteed In-Page Hidden iFrame Print Fallback (bypasses popup blockers and webview limits)
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  document.body.appendChild(iframe);
+
+  const doc = iframe.contentWindow?.document;
+  if (doc) {
+    doc.open();
+    doc.write(fullHtml);
+    doc.close();
+    setTimeout(() => {
+      try {
+        iframe.contentWindow?.focus();
+        iframe.contentWindow?.print();
+      } catch (err) {
+        console.error('iFrame print error:', err);
+      } finally {
+        setTimeout(() => {
+          if (document.body.contains(iframe)) {
+            document.body.removeChild(iframe);
+          }
+        }, 3000);
+      }
+    }, 400);
+  }
 }

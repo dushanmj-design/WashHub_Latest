@@ -1,9 +1,9 @@
-import React from 'react';
-import { Delete, Check, X, ArrowRight, CornerDownLeft } from 'lucide-react';
+import React, { useState } from 'react';
+import { Delete, Check, X, ArrowRight, CornerDownLeft, ArrowUp } from 'lucide-react';
 
 interface PosVirtualKeypadProps {
   isOpen: boolean;
-  mode: 'numeric' | 'text';
+  mode: 'numeric' | 'text' | 'password';
   fieldName: string;
   value: string;
   onChange: (value: string) => void;
@@ -20,6 +20,8 @@ export default function PosVirtualKeypad({
   onClose,
   onNext
 }: PosVirtualKeypadProps) {
+  const [isUppercase, setIsUppercase] = useState(false);
+
   if (!isOpen) return null;
 
   const handleKeyClick = (char: string) => {
@@ -35,14 +37,16 @@ export default function PosVirtualKeypad({
     onChange('');
   };
 
+  const numberRow = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
+
   const qwertyRows = [
-    ['Q', 'W', 'E', 'R', 'T', 'Y', 'U', 'I', 'O', 'P'],
-    ['A', 'S', 'D', 'F', 'G', 'H', 'J', 'K', 'L'],
-    ['Z', 'X', 'C', 'V', 'B', 'N', 'M']
+    ['q', 'w', 'e', 'r', 't', 'y', 'u', 'i', 'o', 'p'],
+    ['a', 's', 'd', 'f', 'g', 'h', 'j', 'k', 'l'],
+    ['z', 'x', 'c', 'v', 'b', 'n', 'm', '@', '.', '-']
   ];
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[250] bg-slate-900/95 backdrop-blur-md border-t-2 border-cyan-500 shadow-2xl p-2 sm:p-3 animate-slide-up text-white select-none">
+    <div className="fixed inset-x-0 bottom-0 z-[250] bg-slate-950/95 backdrop-blur-md border-t-2 border-cyan-500 shadow-2xl p-2 sm:p-3 animate-slide-up text-white select-none">
       <div className="max-w-2xl mx-auto flex flex-col gap-2">
         
         {/* Top Preview Bar */}
@@ -52,7 +56,11 @@ export default function PosVirtualKeypad({
               {fieldName}:
             </span>
             <span className="font-mono text-base font-bold text-white truncate min-h-[24px]">
-              {value || <span className="text-slate-500 italic text-sm">tap keys below...</span>}
+              {mode === 'password' ? (
+                value ? '•'.repeat(value.length) : <span className="text-slate-500 italic text-sm">enter password...</span>
+              ) : (
+                value || <span className="text-slate-500 italic text-sm">tap keys below...</span>
+              )}
             </span>
           </div>
 
@@ -133,29 +141,66 @@ export default function PosVirtualKeypad({
             </div>
           </div>
         ) : (
-          /* TEXT KEYPAD (For Customer Name) */
+          /* FULL ALPHANUMERIC KEYBOARD (For Email, Password, Name) */
           <div className="flex flex-col gap-1.5">
+            {/* Top Row: Numbers 1-0 */}
+            <div className="flex justify-center gap-1 sm:gap-1.5">
+              {numberRow.map((num) => (
+                <button
+                  key={num}
+                  type="button"
+                  onClick={() => handleKeyClick(num)}
+                  className="flex-1 max-w-[56px] h-9 sm:h-11 bg-slate-800 hover:bg-slate-700 active:bg-cyan-600 text-white font-bold text-sm sm:text-base rounded-lg border border-slate-700 flex items-center justify-center transition active:scale-95 cursor-pointer font-mono"
+                >
+                  {num}
+                </button>
+              ))}
+            </div>
+
+            {/* QWERTY Rows */}
             {qwertyRows.map((row, rowIdx) => (
-              <div key={rowIdx} className="flex justify-center gap-1.5 sm:gap-2">
-                {row.map((char) => (
-                  <button
-                    key={char}
-                    type="button"
-                    onClick={() => handleKeyClick(char)}
-                    className="flex-1 max-w-[54px] h-10 sm:h-12 bg-slate-800 hover:bg-slate-700 active:bg-cyan-600 text-white font-bold text-base sm:text-lg rounded-lg border border-slate-700 flex items-center justify-center transition active:scale-95 cursor-pointer"
-                  >
-                    {char}
-                  </button>
-                ))}
+              <div key={rowIdx} className="flex justify-center gap-1 sm:gap-1.5">
+                {row.map((char) => {
+                  const displayChar = isUppercase ? char.toUpperCase() : char;
+                  return (
+                    <button
+                      key={char}
+                      type="button"
+                      onClick={() => handleKeyClick(displayChar)}
+                      className="flex-1 max-w-[56px] h-9 sm:h-11 bg-slate-800 hover:bg-slate-700 active:bg-cyan-600 text-white font-bold text-sm sm:text-base rounded-lg border border-slate-700 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                    >
+                      {displayChar}
+                    </button>
+                  );
+                })}
               </div>
             ))}
 
-            {/* Bottom Row: Space, Backspace, Done */}
-            <div className="flex items-center justify-center gap-2 mt-1">
+            {/* Bottom Controls Row: Shift, Space, Backspace, Done */}
+            <div className="flex items-center justify-center gap-1.5 sm:gap-2 mt-1">
+              <button
+                type="button"
+                onClick={() => setIsUppercase(!isUppercase)}
+                className={`px-3 h-10 sm:h-11 rounded-lg border font-bold text-xs flex items-center gap-1 cursor-pointer transition ${
+                  isUppercase ? 'bg-cyan-600 text-white border-cyan-400' : 'bg-slate-800 text-slate-300 border-slate-700 hover:bg-slate-700'
+                }`}
+              >
+                <ArrowUp className="w-4 h-4" />
+                <span>{isUppercase ? 'CAPS' : 'Shift'}</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => handleKeyClick('.com')}
+                className="px-2.5 h-10 sm:h-11 bg-slate-800 hover:bg-slate-700 text-cyan-400 font-bold text-xs rounded-lg border border-slate-700 flex items-center justify-center cursor-pointer font-mono"
+              >
+                .com
+              </button>
+
               <button
                 type="button"
                 onClick={() => handleKeyClick(' ')}
-                className="flex-1 max-w-sm h-11 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-300 font-bold text-sm rounded-lg border border-slate-700 flex items-center justify-center uppercase tracking-wider cursor-pointer"
+                className="flex-1 max-w-xs h-10 sm:h-11 bg-slate-800 hover:bg-slate-700 active:bg-slate-600 text-slate-300 font-bold text-xs rounded-lg border border-slate-700 flex items-center justify-center uppercase tracking-wider cursor-pointer"
               >
                 SPACE
               </button>
@@ -163,7 +208,7 @@ export default function PosVirtualKeypad({
               <button
                 type="button"
                 onClick={handleBackspace}
-                className="w-14 sm:w-16 h-11 bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-200 rounded-lg flex items-center justify-center cursor-pointer"
+                className="w-12 sm:w-14 h-10 sm:h-11 bg-rose-950/80 hover:bg-rose-900 border border-rose-800 text-rose-200 rounded-lg flex items-center justify-center cursor-pointer active:scale-95"
                 title="Backspace"
               >
                 <Delete className="w-5 h-5" />
@@ -172,7 +217,7 @@ export default function PosVirtualKeypad({
               <button
                 type="button"
                 onClick={onClose}
-                className="px-6 h-11 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white rounded-lg font-black text-sm flex items-center justify-center gap-1.5 shadow-md shadow-emerald-950 cursor-pointer"
+                className="px-4 sm:px-5 h-10 sm:h-11 bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white rounded-lg font-black text-xs sm:text-sm flex items-center justify-center gap-1 shadow-md shadow-emerald-950 cursor-pointer active:scale-95"
               >
                 <Check className="w-4 h-4 stroke-[3]" />
                 <span>OK / DONE</span>

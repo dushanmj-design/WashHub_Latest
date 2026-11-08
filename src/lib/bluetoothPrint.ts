@@ -166,7 +166,6 @@ export function buildEscPosPayload(data: EscPosReceiptData, feedMm: number = 28)
 
   writeText(`We do your laundry right - all day every day\n`);
   writeText(`101/C, Galle Road, Mount Lavinia.\n`);
-  writeText(`Tel: ${data.phone || '011 3041630, 011 2735490'}\n`);
   
   if (data.isVendorCopy) {
     chunks.push(0x1B, 0x45, 0x01); // Bold ON

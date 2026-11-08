@@ -220,12 +220,9 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
       {/* COMPACT TOP HEADER BAR - Minimal vertical height, all info visible */}
       <header className="bg-slate-900 text-slate-100 px-3.5 py-2.5 sm:px-4 sm:py-3 shrink-0 border-b border-slate-800">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          {/* Brand & Phone */}
+          {/* Brand (Telephone number removed next to WashHub) */}
           <div className="flex items-center gap-3">
-            <h1 className="text-xl sm:text-2xl font-black tracking-wide text-white">LaundroPOS</h1>
-            <span className="text-[11px] sm:text-xs font-mono font-bold text-cyan-300 bg-slate-800 px-2 py-0.5 rounded border border-slate-700">
-              TEL: 011-1234567
-            </span>
+            <h1 className="text-xl sm:text-2xl font-black tracking-wide text-white">WashHub</h1>
           </div>
 
           {/* Date, Time & Keyboard Mode Toggle */}
@@ -270,8 +267,10 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                 required 
                 value={mobile} 
                 onChange={e => handleMobileChange(e.target.value)}
+                onClick={() => posKeypadEnabled && handleFieldFocus('mobile', 'Telephone', 'numeric')}
                 onFocus={() => handleFieldFocus('mobile', 'Telephone', 'numeric')}
                 onBlur={() => !posKeypadEnabled && setIsInputFocused(false)}
+                readOnly={posKeypadEnabled}
                 inputMode={posKeypadEnabled ? 'none' : 'tel'}
                 enterKeyHint="next"
                 onKeyDown={e => {
@@ -280,7 +279,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                     nameInputRef.current?.focus();
                   }
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-800/90 py-1.5 pl-8 pr-16 text-white shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-semibold placeholder-slate-500" 
+                className={`w-full rounded-lg border border-slate-700 bg-slate-800/90 py-1.5 pl-8 pr-16 text-white shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-semibold placeholder-slate-500 ${posKeypadEnabled ? 'cursor-pointer' : ''}`} 
                 placeholder="Phone Number (e.g. 077...)" 
                 type="tel" 
               />
@@ -309,8 +308,10 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                 required 
                 value={name} 
                 onChange={e => setName(e.target.value)}
+                onClick={() => posKeypadEnabled && handleFieldFocus('name', 'Customer Name', 'text')}
                 onFocus={() => handleFieldFocus('name', 'Customer Name', 'text')}
                 onBlur={() => !posKeypadEnabled && setIsInputFocused(false)}
+                readOnly={posKeypadEnabled}
                 inputMode={posKeypadEnabled ? 'none' : 'text'}
                 enterKeyHint="done"
                 onKeyDown={e => {
@@ -319,7 +320,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                     (e.target as HTMLElement).blur();
                   }
                 }}
-                className="w-full rounded-lg border border-slate-700 bg-slate-800/90 py-1.5 pl-8 pr-16 text-white shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-semibold placeholder-slate-500" 
+                className={`w-full rounded-lg border border-slate-700 bg-slate-800/90 py-1.5 pl-8 pr-16 text-white shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-semibold placeholder-slate-500 ${posKeypadEnabled ? 'cursor-pointer' : ''}`} 
                 placeholder="Customer Name" 
                 type="text" 
               />
@@ -540,12 +541,14 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                     step="0.01" 
                     value={weight} 
                     onChange={e => setWeight(e.target.value)}
+                    onClick={() => posKeypadEnabled && handleFieldFocus('weight', 'Weight (kg)', 'numeric')}
                     onFocus={() => handleFieldFocus('weight', 'Weight (kg)', 'numeric')}
                     onBlur={() => !posKeypadEnabled && setIsInputFocused(false)}
+                    readOnly={posKeypadEnabled}
                     inputMode={posKeypadEnabled ? 'none' : 'decimal'}
                     enterKeyHint="done"
                     onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
-                    className="block w-full rounded-lg border border-slate-300 py-1.5 pl-3 pr-9 text-slate-900 shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-bold text-right" 
+                    className={`block w-full rounded-lg border border-slate-300 py-1.5 pl-3 pr-9 text-slate-900 shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-bold text-right ${posKeypadEnabled ? 'cursor-pointer' : ''}`} 
                     placeholder="0.00" 
                   />
                   <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
@@ -565,12 +568,14 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                     type="number" 
                     value={quantity} 
                     onChange={e => setQuantity(e.target.value)}
+                    onClick={() => posKeypadEnabled && handleFieldFocus('quantity', 'Quantity (pcs)', 'numeric')}
                     onFocus={() => handleFieldFocus('quantity', 'Quantity (pcs)', 'numeric')}
                     onBlur={() => !posKeypadEnabled && setIsInputFocused(false)}
+                    readOnly={posKeypadEnabled}
                     inputMode={posKeypadEnabled ? 'none' : 'numeric'}
                     enterKeyHint="done"
                     onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
-                    className="block w-full rounded-lg border border-slate-300 py-1.5 pl-3 pr-9 text-slate-900 shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-bold text-right" 
+                    className={`block w-full rounded-lg border border-slate-300 py-1.5 pl-3 pr-9 text-slate-900 shadow-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 text-sm font-bold text-right ${posKeypadEnabled ? 'cursor-pointer' : ''}`} 
                     placeholder="0" 
                   />
                   <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-2.5">
@@ -689,7 +694,9 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                       disabled={!services.wash}
                       value={washAmount} 
                       onChange={e => setWashAmount(e.target.value)}
+                      onClick={() => posKeypadEnabled && services.wash && handleFieldFocus('washAmount', 'Wash Amount (Rs.)', 'numeric')}
                       onFocus={() => handleFieldFocus('washAmount', 'Wash Amount (Rs.)', 'numeric')}
+                      readOnly={posKeypadEnabled}
                       inputMode={posKeypadEnabled ? 'none' : 'decimal'}
                       enterKeyHint="done"
                       onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
@@ -697,7 +704,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                         services.wash 
                           ? 'bg-white border-slate-300 text-slate-900 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-inner' 
                           : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed select-none pl-6'
-                      }`} 
+                      } ${posKeypadEnabled && services.wash ? 'cursor-pointer' : ''}`} 
                       placeholder={services.wash ? "0.00" : "Frozen"} 
                     />
                     {!services.wash && (
@@ -722,7 +729,9 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                       disabled={!services.dry}
                       value={dryAmount} 
                       onChange={e => setDryAmount(e.target.value)}
+                      onClick={() => posKeypadEnabled && services.dry && handleFieldFocus('dryAmount', 'Dry Amount (Rs.)', 'numeric')}
                       onFocus={() => handleFieldFocus('dryAmount', 'Dry Amount (Rs.)', 'numeric')}
+                      readOnly={posKeypadEnabled}
                       inputMode={posKeypadEnabled ? 'none' : 'decimal'}
                       enterKeyHint="done"
                       onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
@@ -730,7 +739,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                         services.dry 
                           ? 'bg-white border-slate-300 text-slate-900 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-inner' 
                           : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed select-none pl-6'
-                      }`} 
+                      } ${posKeypadEnabled && services.dry ? 'cursor-pointer' : ''}`} 
                       placeholder={services.dry ? "0.00" : "Frozen"} 
                     />
                     {!services.dry && (
@@ -755,7 +764,9 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                       disabled={!services.iron}
                       value={ironAmount} 
                       onChange={e => setIronAmount(e.target.value)}
+                      onClick={() => posKeypadEnabled && services.iron && handleFieldFocus('ironAmount', 'Iron Amount (Rs.)', 'numeric')}
                       onFocus={() => handleFieldFocus('ironAmount', 'Iron Amount (Rs.)', 'numeric')}
+                      readOnly={posKeypadEnabled}
                       inputMode={posKeypadEnabled ? 'none' : 'decimal'}
                       enterKeyHint="done"
                       onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
@@ -763,7 +774,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                         services.iron 
                           ? 'bg-white border-slate-300 text-slate-900 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-inner' 
                           : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed select-none pl-6'
-                      }`} 
+                      } ${posKeypadEnabled && services.iron ? 'cursor-pointer' : ''}`} 
                       placeholder={services.iron ? "0.00" : "Frozen"} 
                     />
                     {!services.iron && (
@@ -788,7 +799,9 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                       disabled={!services.dc}
                       value={dcAmount} 
                       onChange={e => setDcAmount(e.target.value)}
+                      onClick={() => posKeypadEnabled && services.dc && handleFieldFocus('dcAmount', 'D/C Amount (Rs.)', 'numeric')}
                       onFocus={() => handleFieldFocus('dcAmount', 'D/C Amount (Rs.)', 'numeric')}
+                      readOnly={posKeypadEnabled}
                       inputMode={posKeypadEnabled ? 'none' : 'decimal'}
                       enterKeyHint="done"
                       onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
@@ -796,7 +809,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                         services.dc 
                           ? 'bg-white border-slate-300 text-slate-900 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-inner' 
                           : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed select-none pl-6'
-                      }`} 
+                      } ${posKeypadEnabled && services.dc ? 'cursor-pointer' : ''}`} 
                       placeholder={services.dc ? "0.00" : "Frozen"} 
                     />
                     {!services.dc && (
@@ -826,11 +839,13 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
                     step="0.01" 
                     value={advance} 
                     onChange={e => setAdvance(e.target.value)}
+                    onClick={() => posKeypadEnabled && handleFieldFocus('advance', 'Advance Amount (Rs.)', 'numeric')}
                     onFocus={() => handleFieldFocus('advance', 'Advance Amount (Rs.)', 'numeric')}
+                    readOnly={posKeypadEnabled}
                     inputMode={posKeypadEnabled ? 'none' : 'decimal'}
                     enterKeyHint="done"
                     onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
-                    className="w-24 bg-white border border-slate-300 rounded px-2 py-0.5 text-right font-black text-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none shadow-xs" 
+                    className={`w-24 bg-white border border-slate-300 rounded px-2 py-0.5 text-right font-black text-xs focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 outline-none shadow-xs ${posKeypadEnabled ? 'cursor-pointer' : ''}`} 
                     placeholder="0.00" 
                   />
                 </div>

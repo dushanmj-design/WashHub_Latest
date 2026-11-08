@@ -250,16 +250,16 @@ export default function FinalBillView({ payload, onClose, inline }: FinalBillVie
           margin: '0 auto'
         }}
       >
-        {/* Brand Header */}
-        <div style={{ textAlign: 'center', paddingBottom: '3px', borderBottom: '2px solid #000000' }}>
-          <h1 style={{ margin: 0, fontSize: '22px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '-0.5px', lineHeight: 1.1 }}>
+        {/* Brand Header (Telephone removed next to WashHub) */}
+        <div style={{ textAlign: 'center', paddingBottom: '4px', borderBottom: '3px solid #000000' }}>
+          <h1 style={{ margin: 0, fontSize: '28px', fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.5px', lineHeight: 1.1 }}>
             {(payload.shopName?.replace(/wash\s*bay/gi, 'WashHub') || 'WashHub').toUpperCase()}
           </h1>
-          <div style={{ fontSize: '11px', fontWeight: 'bold', fontStyle: 'italic', marginTop: '2px', color: '#111827' }}>
+          <div style={{ fontSize: '13px', fontWeight: 'bold', fontStyle: 'italic', marginTop: '3px', color: '#111827' }}>
             We do your laundry right - all day every day
           </div>
-          <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#1f2937', marginTop: '2px' }}>
-            101/C, Galle Road, Mount Lavinia. Tel: {shopPhone}
+          <div style={{ fontSize: '13px', fontWeight: 'bold', color: '#1f2937', marginTop: '2px' }}>
+            101/C, Galle Road, Mount Lavinia
           </div>
         </div>
 
@@ -521,18 +521,17 @@ export default function FinalBillView({ payload, onClose, inline }: FinalBillVie
     >
       {/* Outer Card replicating physical tag card across full width */}
       <div style={{ border: '2.5px solid #000000', padding: '6px', backgroundColor: '#ffffff', width: '100%', boxSizing: 'border-box' }}>
-        {/* Brand & Phone Block */}
-        <table style={{ width: '100%', borderCollapse: 'collapse', borderBottom: '2px solid #000000', paddingBottom: '4px', marginBottom: '4px' }}>
+        {/* Brand Block (Telephone removed next to WashHub) */}
+        <table style={{ width: '100%', borderCollapse: 'collapse', borderBottom: '2.5px solid #000000', paddingBottom: '4px', marginBottom: '4px' }}>
           <tbody>
             <tr>
-              <td style={{ textAlign: 'left', verticalAlign: 'top' }}>
-                <h2 style={{ margin: 0, fontSize: '20px', fontWeight: 900, textTransform: 'uppercase', lineHeight: 1 }}>
+              <td style={{ textAlign: 'left', verticalAlign: 'middle' }}>
+                <h2 style={{ margin: 0, fontSize: '24px', fontWeight: 900, textTransform: 'uppercase', lineHeight: 1 }}>
                   {payload.shopName?.toUpperCase() || 'WASHHUB'}
                 </h2>
-                <div style={{ fontSize: '11px', fontWeight: 'bold', color: '#1f2937', marginTop: '2px' }}>Tel: {shopPhone}</div>
               </td>
-              <td style={{ textAlign: 'right', verticalAlign: 'top' }}>
-                <span style={{ fontSize: '11px', fontWeight: 900, textTransform: 'uppercase', backgroundColor: '#000000', color: '#ffffff', padding: '3px 6px', display: 'inline-block' }}>
+              <td style={{ textAlign: 'right', verticalAlign: 'middle' }}>
+                <span style={{ fontSize: '12px', fontWeight: 900, textTransform: 'uppercase', backgroundColor: '#000000', color: '#ffffff', padding: '4px 8px', display: 'inline-block' }}>
                   {[hasWash && 'WASH', hasDry && 'DRY', hasIron && 'IRON', hasDC && 'D/C'].filter(Boolean).join(' · ') || 'WASH · DRY'}
                 </span>
               </td>
