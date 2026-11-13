@@ -1,15 +1,14 @@
-version: '3.8'
-
 services:
   washhub-pos:
     build:
       context: .
       dockerfile: Dockerfile
-    image: washhub-pos:latest
+    pull_policy: build
     container_name: washhub-pos
     restart: unless-stopped
+    init: true
     ports:
-      - "3000:3000"
+      - "${PORT:-3000}:3000"
     environment:
       - NODE_ENV=production
       - PORT=3000

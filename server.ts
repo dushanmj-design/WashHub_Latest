@@ -2,7 +2,6 @@
 import express, { Request, Response, NextFunction } from 'express';
 import path from 'path';
 import net from 'net';
-import { createServer as createViteServer } from 'vite';
 import { db } from './src/database';
 import { WorkflowType } from './src/types';
 import { sendSMSGoMessage, getSMSGoStatus, normalizeSriLankanPhone } from './src/lib/smsService';
@@ -451,6 +450,18 @@ app.post('/api/orders', async (req: Request, res: Response) => {
         sms_status: 'mask_required',
         sms_message: smsMessage
       });
+    } else if (smsResult.reason === 'RATE_LIMITED') {
+      await db.createNotification(
+        order.tenant_id || effectiveTenantId,
+        `[SMSGo Gateway Throttled] Order ${cleanBarcode} ready. SMS to ${smsResult.phone} queued (gateway rate limiting).`,
+        'warning'
+      );
+      await db.updateOrderSmsStatus(order.id, {
+        sms_sent: false,
+        sms_phone: smsResult.phone,
+        sms_status: 'queued',
+        sms_message: smsMessage
+      });
     } else {
       await db.createNotification(
         order.tenant_id || effectiveTenantId,
@@ -755,6 +766,7 @@ app.post('/api/orders', async (req: Request, res: Response) => {
 
   // --- VITE MIDDLEWARE AND STATIC SERVING ---
   if (process.env.NODE_ENV !== 'production') {
+    const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
       appType: 'spa',
@@ -775,14 +787,18 @@ app.post('/api/orders', async (req: Request, res: Response) => {
   // Graceful shutdown handling for Docker & container orchestrators
   const handleShutdown = (signal: string) => {
     console.log(`[WashHub Backend] Received ${signal}. Closing server gracefully...`);
-    server.close(() => {
-      console.log('[WashHub Backend] Server closed successfully.');
-      process.exit(0);
-    });
-    setTimeout(() => {
+    const forceTimer = setTimeout(() => {
       console.error('[WashHub Backend] Forcing shutdown after timeout.');
       process.exit(1);
     }, 5000);
+    forceTimer.unref();
+
+    server.close(() => {
+      clearTimeout(forceTimer);
+      console.log('[WashHub Backend] Server closed successfully.');
+      process.exit(0);
+    });
+    server.closeAllConnections?.();
   };
 
   process.on('SIGTERM', () => handleShutdown('SIGTERM'));

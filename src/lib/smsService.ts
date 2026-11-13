@@ -5,6 +5,10 @@ const SMSGO_BASE_URL = 'https://api.smsgo.lk';
 const DEFAULT_API_KEY = process.env.SMSGO_API_KEY || 'sg_live_4d7529fbbcd1cef109cf20aacadec5c3';
 const DEFAULT_SENDER_MASK = process.env.SMSGO_SENDER_MASK || 'LaundroPOS';
 
+// Throttling lock to enforce minimum interval between calls to avoid HTTP 429 Too Many Requests
+let lastDispatchTimestamp = 0;
+const MIN_DISPATCH_GAP_MS = 1500; // 1.5 seconds minimum between calls to smsgo.lk
+
 export interface SMSGatewayStatus {
   online: boolean;
   provider: string;
@@ -21,7 +25,7 @@ export interface SendSMSResult {
   provider: string;
   phone: string;
   message: string;
-  reason?: 'SUCCESS' | 'MASK_REQUIRED' | 'API_ERROR' | 'NETWORK_ERROR';
+  reason?: 'SUCCESS' | 'MASK_REQUIRED' | 'API_ERROR' | 'NETWORK_ERROR' | 'RATE_LIMITED';
   error?: string;
   response?: any;
 }
@@ -109,6 +113,7 @@ export async function getSMSGoStatus(apiKey: string = DEFAULT_API_KEY): Promise<
 
 /**
  * Sends an SMS message to a customer via the SMSGo gateway
+ * Includes rate-limit throttling and automatic retry on HTTP 429
  */
 export async function sendSMSGoMessage(params: {
   to: string;
@@ -116,7 +121,9 @@ export async function sendSMSGoMessage(params: {
   mask?: string;
   campaignName?: string;
   apiKey?: string;
+  attempt?: number;
 }): Promise<SendSMSResult> {
+  const attempt = params.attempt || 1;
   const apiKey = params.apiKey || DEFAULT_API_KEY;
   const normalizedPhone = normalizeSriLankanPhone(params.to);
 
@@ -147,6 +154,15 @@ export async function sendSMSGoMessage(params: {
     payload.mask = maskToUse;
   }
 
+  // Throttle outbound requests: wait if last call was too recent
+  const now = Date.now();
+  const elapsed = now - lastDispatchTimestamp;
+  if (elapsed < MIN_DISPATCH_GAP_MS) {
+    const waitTime = MIN_DISPATCH_GAP_MS - elapsed;
+    await new Promise((r) => setTimeout(r, waitTime));
+  }
+  lastDispatchTimestamp = Date.now();
+
   try {
     const response = await fetch(`${SMSGO_BASE_URL}/api/v1/sms/send`, {
       method: 'POST',
@@ -159,13 +175,27 @@ export async function sendSMSGoMessage(params: {
 
     const data = await response.json().catch(() => ({}));
 
+    // Auto-retry if SMSGo returns 429 (Too many requests) with backoff
+    const isRateLimited = response.status === 429 || 
+      (data?.message && typeof data.message === 'string' && data.message.toLowerCase().includes('too many'));
+
+    if (isRateLimited && attempt < 3) {
+      console.warn(`[SMSGo Throttling] HTTP 429 received. Backing off for ${attempt * 1500}ms before retry ${attempt + 1}...`);
+      await new Promise((r) => setTimeout(r, attempt * 1500));
+      return sendSMSGoMessage({
+        ...params,
+        attempt: attempt + 1
+      });
+    }
+
     // Auto-retry if SMSGo indicates another approved mask is available
     if (!response.ok && data?.message && data.message.includes('Available masks:')) {
       const match = data.message.match(/Available masks:\s*([A-Za-z0-9_-]+)/);
       if (match && match[1] && match[1] !== maskToUse) {
         return sendSMSGoMessage({
           ...params,
-          mask: match[1]
+          mask: match[1],
+          attempt: attempt + 1
         });
       }
     }
@@ -185,6 +215,18 @@ export async function sendSMSGoMessage(params: {
     const errorMessage = data.message || data.error || 'Failed to dispatch SMS';
     const isMaskError = errorMessage.toLowerCase().includes('mask') || 
                         errorMessage.toLowerCase().includes('sender');
+
+    if (isRateLimited) {
+      return {
+        success: false,
+        provider: 'SMSGo.lk',
+        phone: normalizedPhone,
+        message: params.message,
+        reason: 'RATE_LIMITED',
+        error: 'SMSGo gateway is currently rate-limiting outbound requests. Order is completed successfully and SMS notification is queued.',
+        response: data
+      };
+    }
 
     return {
       success: false,

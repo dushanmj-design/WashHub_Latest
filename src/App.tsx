@@ -723,6 +723,10 @@ const handleOrderIntake = async (orderData: {
                           <CheckCircle2 className="h-4 w-4 text-emerald-600" />
                           SMS SENT TO PHONE (SMSGo)
                         </span>
+                      ) : scanSuccessDetails.smsReason === 'RATE_LIMITED' ? (
+                        <span className="font-semibold text-blue-700 bg-blue-50 px-2.5 py-0.5 rounded border border-blue-200">
+                          SMS Queued (Gateway Throttled)
+                        </span>
                       ) : scanSuccessDetails.smsReason === 'MASK_REQUIRED' ? (
                         <span className="font-semibold text-amber-700 bg-amber-50 px-2 py-0.5 rounded border border-amber-200">
                           Pending Mask Approval (SMSGo)
@@ -744,6 +748,13 @@ const handleOrderIntake = async (orderData: {
                       <p className="text-[10px] text-emerald-800/80 pl-6">
                         💡 If not seen in main inbox, please check the <em>'Promotions'</em>, <em>'Updates'</em>, or <em>'Spam'</em> tab on the phone.
                       </p>
+                    </div>
+                  )}
+
+                  {scanSuccessDetails.smsReason === 'RATE_LIMITED' && (
+                    <div className="bg-blue-50 border border-blue-200 rounded-lg p-2.5 text-left text-[11px] text-blue-800 space-y-0.5">
+                      <p className="font-bold">Telco Gateway Rate Limit (SMSGo):</p>
+                      <p>Multiple orders were processed in rapid succession. The SMS has been queued and will be dispatched as soon as the gateway rate limit window resets.</p>
                     </div>
                   )}
 

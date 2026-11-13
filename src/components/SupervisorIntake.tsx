@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { 
   Waves, Wind, Flame, ShieldCheck, Shirt, Blinds, Bed, Package, 
   Layers, Tag, Lock, Check, Phone, User, Calendar, Clock, 
-  Keyboard, CheckCircle2, X
+  Keyboard, CheckCircle2, X, Sparkles
 } from 'lucide-react';
 import PosVirtualKeypad from './PosVirtualKeypad';
 
@@ -22,7 +22,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
   const [deliveryDate, setDeliveryDate] = useState('');
   
   // Default with all services unselected - all billing amount fields are strictly frozen until selected on screen
-  const [services, setServices] = useState({ wash: false, dry: false, iron: false, dc: false });
+  const [services, setServices] = useState({ wash_dry: false, wash: false, dry: false, iron: false, dc: false });
   const [category, setCategory] = useState<string[]>(['Clothes']);
   const [formError, setFormError] = useState<string | null>(null);
 
@@ -31,6 +31,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
   const [packaging, setPackaging] = useState<'fold' | 'hanger' | null>(null);
   const [hangerQty, setHangerQty] = useState('0');
 
+  const [washDryAmount, setWashDryAmount] = useState('');
   const [washAmount, setWashAmount] = useState('');
   const [dryAmount, setDryAmount] = useState('');
   const [ironAmount, setIronAmount] = useState('');
@@ -89,17 +90,18 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
   }, []);
 
   const totalAmount = 
+    (services.wash_dry ? (parseFloat(washDryAmount) || 0) : 0) + 
     (services.wash ? (parseFloat(washAmount) || 0) : 0) + 
     (services.dry ? (parseFloat(dryAmount) || 0) : 0) + 
-    (services.iron ? (parseFloat(ironAmount) || 0) : 0) +
+    (services.iron ? (parseFloat(ironAmount) || 0) : 0) + 
     (services.dc ? (parseFloat(dcAmount) || 0) : 0);
 
   const balance = Math.max(0, totalAmount - (parseFloat(advance) || 0));
 
   const handleFormSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!services.wash && !services.dry && !services.iron && !services.dc) {
-      setFormError('Please select at least one service (Wash, Dry, Iron, or D/C) on screen to enable billing amounts.');
+    if (!services.wash_dry && !services.wash && !services.dry && !services.iron && !services.dc) {
+      setFormError('Please select at least one service (Wash and Dry, Wash, Dry, Iron, or D/C) on screen to enable billing amounts.');
       return;
     }
     setFormError(null);
@@ -114,7 +116,12 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
       order_details: {
         customer: { name, telephone: mobile },
         order_metadata: { date: currentDate, time: currentTime, delivery_date: deliveryDate },
-        services,
+        services: {
+          ...services,
+          // When wash_dry is selected, ensure wash and dry are also true so backend workflow advances correctly
+          wash: services.wash_dry || services.wash,
+          dry: services.wash_dry || services.dry
+        },
         item_category: category,
         specs: {
           weight_kg: parseFloat(weight) || 0,
@@ -123,6 +130,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
           hanger_given_qty: packaging === 'hanger' ? (parseInt(hangerQty) || 0) : 0
         },
         billing: {
+          wash_dry_amount: services.wash_dry ? (parseFloat(washDryAmount) || 0) : 0,
           wash_amount: services.wash ? (parseFloat(washAmount) || 0) : 0,
           dry_amount: services.dry ? (parseFloat(dryAmount) || 0) : 0,
           iron_amount: services.iron ? (parseFloat(ironAmount) || 0) : 0,
@@ -143,6 +151,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
       const nextVal = !prev[key];
       // Freeze and clear the amount when deselected
       if (!nextVal) {
+        if (key === 'wash_dry') setWashDryAmount('');
         if (key === 'wash') setWashAmount('');
         if (key === 'dry') setDryAmount('');
         if (key === 'iron') setIronAmount('');
@@ -175,6 +184,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
       case 'weight': return weight;
       case 'quantity': return quantity;
       case 'advance': return advance;
+      case 'washDryAmount': return washDryAmount;
       case 'washAmount': return washAmount;
       case 'dryAmount': return dryAmount;
       case 'ironAmount': return ironAmount;
@@ -191,6 +201,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
       case 'weight': setWeight(val); break;
       case 'quantity': setQuantity(val); break;
       case 'advance': setAdvance(val); break;
+      case 'washDryAmount': setWashDryAmount(val); break;
       case 'washAmount': setWashAmount(val); break;
       case 'dryAmount': setDryAmount(val); break;
       case 'ironAmount': setIronAmount(val); break;
@@ -374,8 +385,30 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
               <span className="text-[10px] text-slate-400 font-semibold">Click to activate billing rows</span>
             </div>
             
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-              {/* WASH */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+              {/* 1. WASH & DRY (1st button!) */}
+              <button
+                type="button"
+                onClick={() => toggleService('wash_dry')}
+                className={`relative py-2 px-2 rounded-xl border-2 transition-all flex flex-col items-center justify-center gap-1 cursor-pointer text-center group ${
+                  services.wash_dry 
+                    ? 'bg-teal-50 border-teal-500 text-teal-950 shadow-xs ring-2 ring-teal-400/20' 
+                    : 'bg-slate-50 border-slate-200 text-slate-400 hover:bg-slate-100 hover:border-slate-300'
+                }`}
+              >
+                <div className={`p-2 rounded-lg transition-colors ${services.wash_dry ? 'bg-teal-200 text-teal-800' : 'bg-slate-200/70 text-slate-400'}`}>
+                  <Sparkles className="w-6 h-6 stroke-[2.5]" />
+                </div>
+                <div className="font-black text-xs tracking-wide">WASH &amp; DRY</div>
+                <div className={`text-[10px] font-semibold ${services.wash_dry ? 'text-teal-800' : 'text-slate-400'}`}>Combo Load</div>
+                {services.wash_dry && (
+                  <span className="absolute top-1.5 right-1.5 w-4 h-4 bg-teal-500 text-white rounded-full flex items-center justify-center shadow-xs">
+                    <Check className="w-2.5 h-2.5 stroke-[3]" />
+                  </span>
+                )}
+              </button>
+
+              {/* 2. WASH */}
               <button
                 type="button"
                 onClick={() => toggleService('wash')}
@@ -666,7 +699,7 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
             <div className="flex items-center justify-between pb-2 border-b border-slate-200 mb-2.5">
               <h2 className="text-base font-bold text-slate-800">Billing Summary</h2>
               <span className="text-xs font-semibold text-cyan-800 bg-cyan-100 px-2 py-0.5 rounded-full">
-                {[services.wash && 'Wash', services.dry && 'Dry', services.iron && 'Iron', services.dc && 'DC'].filter(Boolean).length} Selected
+                {[services.wash_dry && 'Wash & Dry', services.wash && 'Wash', services.dry && 'Dry', services.iron && 'Iron', services.dc && 'DC'].filter(Boolean).length} Selected
               </span>
             </div>
 
@@ -679,7 +712,42 @@ export default function SupervisorIntake({ onSubmit, isLoading, orders = [] }: S
             
             {/* Direct Service Rates */}
             <div className="space-y-2 mb-3">
-              {/* Wash */}
+              {/* 1. Wash & Dry (1st one!) */}
+              <div className="flex justify-between items-center py-0.5">
+                <span className={`text-xs font-bold flex items-center gap-1.5 ${services.wash_dry ? 'text-slate-800' : 'text-slate-400'}`}>
+                  <Sparkles className="w-4 h-4 text-teal-600" />
+                  <span>Wash &amp; Dry</span>
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-slate-400 text-xs font-bold">Rs.</span>
+                  <div className="relative">
+                    <input 
+                      type="number" 
+                      step="0.01" 
+                      disabled={!services.wash_dry}
+                      value={washDryAmount} 
+                      onChange={e => setWashDryAmount(e.target.value)}
+                      onClick={() => posKeypadEnabled && services.wash_dry && handleFieldFocus('washDryAmount', 'Wash & Dry Amount (Rs.)', 'numeric')}
+                      onFocus={() => handleFieldFocus('washDryAmount', 'Wash & Dry Amount (Rs.)', 'numeric')}
+                      readOnly={posKeypadEnabled}
+                      inputMode={posKeypadEnabled ? 'none' : 'decimal'}
+                      enterKeyHint="done"
+                      onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLElement).blur(); }}
+                      className={`w-28 rounded-md border px-2 py-1 text-right font-black text-xs outline-none transition-all ${
+                        services.wash_dry 
+                          ? 'bg-white border-slate-300 text-slate-900 focus:border-cyan-500 focus:ring-1 focus:ring-cyan-500 shadow-inner' 
+                          : 'bg-slate-100 border-slate-200 text-slate-400 cursor-not-allowed select-none pl-6'
+                      } ${posKeypadEnabled && services.wash_dry ? 'cursor-pointer' : ''}`} 
+                      placeholder={services.wash_dry ? "0.00" : "Frozen"} 
+                    />
+                    {!services.wash_dry && (
+                      <Lock className="w-3 h-3 text-slate-400 absolute left-2 top-1/2 -translate-y-1/2 pointer-events-none" />
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* 2. Wash */}
               <div className="flex justify-between items-center py-0.5">
                 <span className={`text-xs font-bold flex items-center gap-1.5 ${services.wash ? 'text-slate-800' : 'text-slate-400'}`}>
                   <Waves className="w-4 h-4 text-amber-500" />

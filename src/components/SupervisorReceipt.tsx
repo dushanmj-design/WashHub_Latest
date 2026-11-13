@@ -34,14 +34,19 @@ export default function SupervisorReceipt({ payload, onClose, inline }: Supervis
   const billNumber = payload.barcode ? payload.barcode.replace(/^WB-?/i, '') : '1025';
 
   // Extract service flags strictly based on orderDetails.services
+  const hasWashDry = Boolean(
+    orderDetails.services?.wash_dry || 
+    (orderDetails.billing?.wash_dry_amount && orderDetails.billing.wash_dry_amount > 0)
+  );
+
   const hasWash = Boolean(
-    orderDetails.services ? orderDetails.services.wash : 
-    (!payload.services || payload.services.toLowerCase().includes('wash'))
+    !hasWashDry && (orderDetails.services ? orderDetails.services.wash : 
+    (!payload.services || payload.services.toLowerCase().includes('wash')))
   );
 
   const hasDry = Boolean(
-    orderDetails.services ? orderDetails.services.dry : 
-    (payload.services && payload.services.toLowerCase().includes('dry'))
+    !hasWashDry && (orderDetails.services ? orderDetails.services.dry : 
+    (payload.services && payload.services.toLowerCase().includes('dry')))
   );
 
   const hasIron = Boolean(
@@ -343,6 +348,21 @@ export default function SupervisorReceipt({ payload, onClose, inline }: Supervis
               <td style={{ width: '52%', verticalAlign: 'top', paddingLeft: '5px' }}>
                 <table style={{ width: '100%', borderCollapse: 'collapse' }}>
                   <tbody>
+                    {/* Wash & Dry Row */}
+                    {hasWashDry && (
+                      <tr>
+                        <td style={{ fontSize: '14px', fontWeight: 900, padding: '3px 0' }}>
+                          Wash &amp; Dry <span style={{ display: 'inline-block', border: '2px solid #000000', width: '18px', height: '18px', textAlign: 'center', lineHeight: '15px', fontWeight: 900, fontSize: '14px' }}>✓</span>
+                        </td>
+                        <td style={{ textAlign: 'right', padding: '3px 0' }}>
+                          <span style={{ fontSize: '12px', fontWeight: 900, marginRight: '3px' }}>Rs.</span>
+                          <span style={{ display: 'inline-block', border: '2px solid #000000', minWidth: '78px', padding: '3px 5px', textAlign: 'right', fontWeight: 900, fontSize: '15px', backgroundColor: '#f9fafb' }}>
+                            {orderDetails.billing?.wash_dry_amount ? orderDetails.billing.wash_dry_amount.toFixed(2) : '-'}
+                          </span>
+                        </td>
+                      </tr>
+                    )}
+
                     {/* Wash Row */}
                     {hasWash && (
                       <tr>
@@ -525,16 +545,31 @@ export default function SupervisorReceipt({ payload, onClose, inline }: Supervis
         {/* Form Fields Table with clear rectangular outline boxes spreading 100% */}
         <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 4px', fontSize: '15px' }}>
           <tbody>
+            {/* Wash & Dry Row */}
+            {hasWashDry && (
+              <tr>
+                <td style={{ width: '26%', fontWeight: 900, fontSize: '16px' }}>Wash &amp; Dry :</td>
+                <td style={{ width: '74%' }}>
+                  <div style={{ border: '2px solid #000000', padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 900, backgroundColor: '#f9fafb', fontSize: '16px' }}>
+                    <span>✓ Included</span>
+                    <span>{orderDetails.billing?.wash_dry_amount > 0 ? `Rs. ${orderDetails.billing.wash_dry_amount.toFixed(0)}` : ''}</span>
+                  </div>
+                </td>
+              </tr>
+            )}
+
             {/* Wash Row */}
-            <tr>
-              <td style={{ width: '26%', fontWeight: 900, fontSize: '16px' }}>Wash :</td>
-              <td style={{ width: '74%' }}>
-                <div style={{ border: '2px solid #000000', padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 900, backgroundColor: '#f9fafb', fontSize: '16px' }}>
-                  <span>{hasWash ? '✓ Included' : '[  ]'}</span>
-                  <span>{orderDetails.billing?.wash_amount > 0 ? `Rs. ${orderDetails.billing.wash_amount.toFixed(0)}` : ''}</span>
-                </div>
-              </td>
-            </tr>
+            {hasWash && (
+              <tr>
+                <td style={{ width: '26%', fontWeight: 900, fontSize: '16px' }}>Wash :</td>
+                <td style={{ width: '74%' }}>
+                  <div style={{ border: '2px solid #000000', padding: '4px 8px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontWeight: 900, backgroundColor: '#f9fafb', fontSize: '16px' }}>
+                    <span>✓ Included</span>
+                    <span>{orderDetails.billing?.wash_amount > 0 ? `Rs. ${orderDetails.billing.wash_amount.toFixed(0)}` : ''}</span>
+                  </div>
+                </td>
+              </tr>
+            )}
 
             {/* Dry Row */}
             <tr>
